@@ -25,7 +25,6 @@ class TestHelloWattApiClient:  # Removed @pytest.mark.asyncio
         assert client._username == "test@example.com"
         assert client._password == "test_password"
         assert client._homes == []
-        assert client._authenticating is False
 
     def test_homes_property(self, mock_hellowatt_client):
         """Test homes property returns homes list."""

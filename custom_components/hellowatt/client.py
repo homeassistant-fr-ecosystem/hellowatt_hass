@@ -46,7 +46,6 @@ class HelloWattApiClient:
         self._username: str = username
         self._password: str = password
         self._homes: list[dict[str, Any]] = []
-        self._authenticating: bool = False
         self._max_retries: int = self.default_max_retries
         self._backoff_base: int = self.default_backoff_base
 
@@ -200,12 +199,6 @@ class HelloWattApiClient:
         Raises:
             Exception: If authentication fails or no session cookie received
         """
-        if self._authenticating:
-            # Prevent recursive authentication attempts
-            LOGGER.debug("Authentication already in progress, skipping")
-            return
-
-        self._authenticating = True
         try:
             login_url = "https://www.hellowatt.fr/accounts/login/"
 
@@ -359,7 +352,7 @@ class HelloWattApiClient:
             # Use INFO for successful authentication - important for troubleshooting
             LOGGER.info("Authentication successful, found %d home(s)", len(self._homes))
         finally:
-            self._authenticating = False
+            pass
 
     async def get_daily_consumption(
         self, home_id: str, start_date: datetime, end_date: datetime

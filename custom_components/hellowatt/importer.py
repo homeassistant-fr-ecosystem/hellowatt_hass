@@ -15,7 +15,6 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
-from homeassistant.util import dt as dt_util
 
 try:
     from homeassistant.components.recorder.models import StatisticMeanType
@@ -526,11 +525,17 @@ async def async_import_historical_data(hass: HomeAssistant, call: ServiceCall) -
                 current_start = start_date
                 total_months = 0
 
-                # Load last imported date from coordinator options
-                # Default to epoch (1970-01-01) for first import
-                last_imported = coordinator.options.get(
-                    "last_imported", dt_util.datetime(1970, 1, 1)
-                )
+                # Load last imported date from entry options
+                # Default to epoch (1970-01-01) for first import.
+                # Options are stored as JSON, so the value may be an ISO string.
+                last_imported_raw = coordinator.entry.options.get("last_imported")
+                if last_imported_raw is None:
+                    last_imported = datetime(1970, 1, 1).date()
+                elif isinstance(last_imported_raw, str):
+                    last_imported = datetime.fromisoformat(last_imported_raw).date()
+                else:
+                    # Legacy datetime object stored before ISO strings
+                    last_imported = last_imported_raw.date()
 
                 # Skip months that have already been imported
                 if current_start <= last_imported:
@@ -673,12 +678,15 @@ async def async_import_historical_data(hass: HomeAssistant, call: ServiceCall) -
                         + relativedelta(months=1)
                     ).date()
 
-                # Update last_imported in coordinator options to the end date
-                # So the next import starts from where we left off
-                coordinator.options = {
-                    **coordinator.options,
-                    "last_imported": end_date,
-                }
+                # Update last_imported in entry options to the end date
+                # So the next import starts from where we left off.
+                # Stored as an ISO string so it survives JSON serialization.
+                coordinator.entry.async_update_options(
+                    {
+                        **coordinator.entry.options,
+                        "last_imported": end_date.isoformat(),
+                    }
+                )
 
                 # Keep INFO for completion
                 LOGGER.info(

@@ -153,9 +153,10 @@ async def test_incremental_import_skips_already_imported(
     mock_hellowatt_homes,
 ) -> None:
     """Test that historical import skips months already imported."""
-    from homeassistant.helpers import dt as dt_util
+    from datetime import datetime
 
-    from custom_components.hellowatt import MockConfigEntry
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
     from custom_components.hellowatt.coordinator import HelloWattCoordinator
 
     # Create coordinator with last_imported set to a past date
@@ -165,7 +166,7 @@ async def test_incremental_import_skips_already_imported(
         data={"username": "test@example.com", "password": "test"},
         unique_id="test@example.com",
         options={
-            "last_imported": dt_util.datetime(2024, 1, 15)
+            "last_imported": datetime(2024, 1, 15)
         },  # Already imported up to Jan 15
     )
     entry.add_to_hass(hass)
@@ -178,7 +179,7 @@ async def test_incremental_import_skips_already_imported(
         home_id="home123",
         home=mock_hellowatt_homes[0],
     )
-    coordinator.last_imported = dt_util.datetime(2024, 1, 15)
+    coordinator.last_imported = datetime(2024, 1, 15)
 
     hass.data.setdefault("hellowatt", {})
     hass.data["hellowatt"][entry.entry_id] = {
@@ -187,6 +188,6 @@ async def test_incremental_import_skips_already_imported(
     }
 
     # Verify last_imported is set correctly
-    assert coordinator.last_imported == dt_util.datetime(2024, 1, 15)
+    assert coordinator.last_imported == datetime(2024, 1, 15)
     assert coordinator.last_imported.year == 2024
     assert coordinator.last_imported.month == 1
