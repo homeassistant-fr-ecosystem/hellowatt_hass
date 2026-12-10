@@ -6,7 +6,7 @@ https://developers.home-assistant.io/docs/creating_integration_tests_file_struct
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -747,7 +747,7 @@ async def test_async_reset_import_state(
 
     # Verify last_imported was reset to epoch (stored as ISO string)
     updated = entry.async_update_options.call_args[0][0]
-    assert updated.get("last_imported") == datetime.datetime(1970, 1, 1).isoformat()
+    assert updated.get("last_imported") == dt.datetime(1970, 1, 1).isoformat()
 
     # Verify the entry was reloaded
     entry.async_update_options.assert_called_once()

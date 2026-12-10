@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
@@ -144,7 +144,7 @@ async def async_reset_import_state(hass: HomeAssistant, call: ServiceCall) -> No
         entry.async_update_options(
             {
                 **entry.options,
-                "last_imported": datetime.datetime(1970, 1, 1).isoformat(),
+                "last_imported": dt.datetime(1970, 1, 1).isoformat(),
             }
         )
         LOGGER.info(
