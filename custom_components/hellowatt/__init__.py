@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
@@ -102,26 +104,53 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             schema=SERVICE_CLEAR_SCHEMA,
         )
 
+    if not hass.services.has_service(DOMAIN, "reset_import_state"):
+
+        async def handle_reset_import_state(call: ServiceCall) -> None:
+            try:
+                await async_reset_import_state(hass, call)
+            except Exception as err:
+                LOGGER.exception("Unhandled error in reset_import_state: %s", err)
+                raise
+
+        hass.services.async_register(
+            DOMAIN,
+            "reset_import_state",
+            handle_reset_import_state,
+        )
+
     return True
 
 
 async def async_reset_import_state(hass: HomeAssistant, call: ServiceCall) -> None:
     """Reset the last imported date to force a full re-import of all historical data on next import."""
-    import datetime
+    target_entry_id = call.context.id if call.context else None
 
-    entry_id = call.context.id if call.context else None
-    if entry_id:
-        entry = hass.config_entries.async_get_entry(entry_id)
-        if entry and entry.domain == DOMAIN:
-            # Reset last_imported to epoch via options
-            entry.options = {
+    entries: list[ConfigEntry] = []
+    if target_entry_id:
+        entry = hass.config_entries.async_get_entry(target_entry_id)
+        if entry is not None and entry.domain == DOMAIN:
+            entries = [entry]
+
+    if not entries:
+        # The service has no targeting field, so reset every configured entry.
+        entries = list(hass.config_entries.async_entries(DOMAIN))
+
+    if not entries:
+        LOGGER.warning("HelloWatt integration not loaded, cannot reset import state")
+        return
+
+    for entry in entries:
+        entry.async_update_options(
+            {
                 **entry.options,
-                "last_imported": datetime.datetime(1970, 1, 1),
+                "last_imported": dt.datetime(1970, 1, 1).isoformat(),
             }
-            entry.async_update_options(entry.options)
-            LOGGER.info(
-                "Import state reset: last_imported set to epoch for forced re-import"
-            )
+        )
+        LOGGER.info(
+            "Import state reset for entry %s: last_imported set to epoch",
+            entry.entry_id,
+        )
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -145,5 +174,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 hass.services.async_remove(DOMAIN, SERVICE_IMPORT_HISTORICAL)
             if hass.services.has_service(DOMAIN, SERVICE_CLEAR_STATISTICS):
                 hass.services.async_remove(DOMAIN, SERVICE_CLEAR_STATISTICS)
+            if hass.services.has_service(DOMAIN, "reset_import_state"):
+                hass.services.async_remove(DOMAIN, "reset_import_state")
 
     return unload_ok

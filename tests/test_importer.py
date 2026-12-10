@@ -52,9 +52,9 @@ async def test_import_statistics_base_tariff_no_peak_off_peak_imported(
         )
 
     peak_calls = [s for s in captured_calls if "peak" in s]
-    assert (
-        peak_calls == []
-    ), f"Base-tariff import must not produce peak/off_peak statistics, got: {peak_calls}"
+    assert peak_calls == [], (
+        f"Base-tariff import must not produce peak/off_peak statistics, got: {peak_calls}"
+    )
 
 
 async def test_import_statistics_hphc_tariff_imports_peak_off_peak(
@@ -97,12 +97,12 @@ async def test_import_statistics_hphc_tariff_imports_peak_off_peak(
             data=mock_api_response_electricity,
         )
 
-    assert any(
-        "_peak" in s and "off" not in s for s in captured_calls
-    ), f"Expected electricity_peak in imported statistics, got: {captured_calls}"
-    assert any(
-        "off_peak" in s for s in captured_calls
-    ), f"Expected electricity_off_peak in imported statistics, got: {captured_calls}"
+    assert any("_peak" in s and "off" not in s for s in captured_calls), (
+        f"Expected electricity_peak in imported statistics, got: {captured_calls}"
+    )
+    assert any("off_peak" in s for s in captured_calls), (
+        f"Expected electricity_off_peak in imported statistics, got: {captured_calls}"
+    )
 
 
 async def test_import_statistics_base_tariff_cumulative_sums_no_peak_keys(
@@ -141,9 +141,9 @@ async def test_import_statistics_base_tariff_cumulative_sums_no_peak_keys(
         )
 
     peak_keys = [k for k in cumulative_sums if "peak" in k]
-    assert (
-        peak_keys == []
-    ), f"cumulative_sums must not contain peak/off_peak keys for base-tariff, got: {peak_keys}"
+    assert peak_keys == [], (
+        f"cumulative_sums must not contain peak/off_peak keys for base-tariff, got: {peak_keys}"
+    )
 
 
 @pytest.mark.usefixtures("hass")
@@ -153,9 +153,10 @@ async def test_incremental_import_skips_already_imported(
     mock_hellowatt_homes,
 ) -> None:
     """Test that historical import skips months already imported."""
-    from homeassistant.helpers import dt as dt_util
+    from datetime import datetime
 
-    from custom_components.hellowatt import MockConfigEntry
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
     from custom_components.hellowatt.coordinator import HelloWattCoordinator
 
     # Create coordinator with last_imported set to a past date
@@ -165,7 +166,7 @@ async def test_incremental_import_skips_already_imported(
         data={"username": "test@example.com", "password": "test"},
         unique_id="test@example.com",
         options={
-            "last_imported": dt_util.datetime(2024, 1, 15)
+            "last_imported": datetime(2024, 1, 15)
         },  # Already imported up to Jan 15
     )
     entry.add_to_hass(hass)
@@ -178,7 +179,7 @@ async def test_incremental_import_skips_already_imported(
         home_id="home123",
         home=mock_hellowatt_homes[0],
     )
-    coordinator.last_imported = dt_util.datetime(2024, 1, 15)
+    coordinator.last_imported = datetime(2024, 1, 15)
 
     hass.data.setdefault("hellowatt", {})
     hass.data["hellowatt"][entry.entry_id] = {
@@ -187,6 +188,6 @@ async def test_incremental_import_skips_already_imported(
     }
 
     # Verify last_imported is set correctly
-    assert coordinator.last_imported == dt_util.datetime(2024, 1, 15)
+    assert coordinator.last_imported == datetime(2024, 1, 15)
     assert coordinator.last_imported.year == 2024
     assert coordinator.last_imported.month == 1

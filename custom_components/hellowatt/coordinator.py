@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import aiohttp
@@ -54,7 +54,7 @@ class HelloWattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
         # Get last imported date from options, fallback to epoch for first import
-        last_imported = entry.options.get("last_imported", dt_util.datetime(1970, 1, 1))
+        last_imported = entry.options.get("last_imported", datetime(1970, 1, 1))
 
         super().__init__(
             hass,
@@ -67,7 +67,7 @@ class HelloWattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.pdl: str = pdl
         self.home_id: str = home_id
         self.home: dict[str, Any] = home
-        self.last_imported: dt_util.datetime = last_imported
+        self.last_imported: datetime = last_imported
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from HelloWatt API.
