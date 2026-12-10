@@ -13,8 +13,7 @@ import voluptuous as vol
 from dateutil.relativedelta import relativedelta
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 
 try:
     from homeassistant.components.recorder.models import StatisticMeanType
@@ -201,9 +200,9 @@ async def _import_statistics(
             else:
                 subscription_cost_clamped = subscription_cost
             if subscription_cost_clamped > 0:
-                cumulative_sums[
-                    f"{energy_type}_cost_subscription"
-                ] += subscription_cost_clamped
+                cumulative_sums[f"{energy_type}_cost_subscription"] += (
+                    subscription_cost_clamped
+                )
                 statistics[f"{energy_type}_cost_subscription"].append(
                     StatisticData(
                         start=dt,
@@ -227,9 +226,9 @@ async def _import_statistics(
             else:
                 consumption_cost_clamped = consumption_cost
             if consumption_cost_clamped > 0:
-                cumulative_sums[
-                    f"{energy_type}_cost_consumption"
-                ] += consumption_cost_clamped
+                cumulative_sums[f"{energy_type}_cost_consumption"] += (
+                    consumption_cost_clamped
+                )
                 statistics[f"{energy_type}_cost_consumption"].append(
                     StatisticData(
                         start=dt,
